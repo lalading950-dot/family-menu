@@ -1,0 +1,447 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>温馨家庭小馆 (终极版)</title>
+    <style>
+        /* --- 样式部分 --- */
+        body { font-family: -apple-system, sans-serif; background-color: #f7f8fa; color: #333; margin: 0; padding: 15px; padding-bottom: 90px; }
+        * { box-sizing: border-box; }
+        
+        /* 隐藏元素 */
+        .hidden { display: none !important; }
+
+        /* 卡片 */
+        .card { background: white; border-radius: 12px; padding: 15px; margin-bottom: 15px; box-shadow: 0 2px 6px rgba(0,0,0,0.05); }
+        
+        /* 标题 */
+        h2 { font-size: 18px; margin: 0 0 10px 0; color: #333; display: flex; align-items: center; justify-content: space-between; }
+        .sub-text { font-size: 12px; color: #999; font-weight: normal; }
+
+        /* 按钮通用 */
+        .btn { display: block; width: 100%; padding: 12px; border: none; border-radius: 8px; font-size: 16px; font-weight: bold; text-align: center; margin-top: 10px; cursor: pointer; }
+        .btn-primary { background: #007aff; color: white; }
+        .btn-primary:active { opacity: 0.8; }
+        .btn-outline { background: white; border: 1px solid #007aff; color: #007aff; font-size: 14px; padding: 8px; }
+        .btn-text { background: none; color: #888; font-size: 13px; margin-top: 5px; }
+        .btn-del { color: #ff3b30; font-size: 12px; border: none; background: none; }
+
+        /* 选项样式 */
+        .checkbox-row { display: flex; align-items: center; padding: 12px; background: #fff; border: 1px solid #eee; border-radius: 8px; margin-bottom: 10px; }
+        .checkbox-row input { width: 20px; height: 20px; margin-right: 10px; }
+        .checked-bg { background-color: #f0f9ff; border-color: #007aff; }
+
+        /* 方案卡片 */
+        .option-card { border: 1px solid #eee; border-radius: 8px; padding: 12px; margin-bottom: 10px; background: #fff; }
+        .option-header { display: flex; justify-content: space-between; align-items: center; font-weight: bold; font-size: 16px; }
+        .tag { font-size: 12px; background: #e0f2fe; color: #007aff; padding: 2px 6px; border-radius: 4px; }
+        
+        /* 详情区 */
+        .detail-box { background: #fffbe6; border: 1px solid #ffe58f; border-radius: 6px; padding: 10px; margin-top: 10px; font-size: 14px; line-height: 1.5; color: #555; }
+        .detail-title { font-weight: bold; color: #d46b08; margin-bottom: 4px; display: block; }
+        
+        /* 已选状态 */
+        .selected-box { border: 2px solid #34c759; background: #f6ffed; padding: 12px; border-radius: 8px; position: relative; }
+        .check-mark { color: #34c759; font-size: 12px; position: absolute; top: 10px; right: 10px; font-weight: bold; }
+
+        /* 底部 */
+        .bottom-bar { position: fixed; bottom: 0; left: 0; right: 0; background: white; padding: 12px; border-top: 1px solid #eee; z-index: 99; }
+    </style>
+</head>
+<body>
+
+    <!-- 顶部 -->
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+        <div>
+            <h1 style="margin:0; font-size: 22px;">🏡 家的味道</h1>
+            <div style="font-size: 12px; color: #666;">2大1小 • 营养助手</div>
+        </div>
+        <button onclick="toggleSync()" style="background:none; border:none; color:#007aff; font-size:12px;">数据同步</button>
+    </div>
+
+    <!-- 同步弹窗 (默认隐藏) -->
+    <div id="syncBox" class="card hidden" style="background:#f0f9ff; border:1px solid #bae6fd;">
+        <h2>📲 跨手机同步 <span onclick="toggleSync()" style="font-size:20px;">×</span></h2>
+        <textarea id="syncInput" style="width:100%; height:60px; border:1px solid #ddd; font-size:12px;" placeholder="在此粘贴代码..."></textarea>
+        <div style="display:flex; gap:10px; margin-top:10px;">
+            <button class="btn-outline" style="flex:1" onclick="exportData()">复制导出码</button>
+            <button class="btn-primary" style="flex:1; margin-top:0;" onclick="importData()">导入</button>
+        </div>
+    </div>
+
+    <!-- 页面1: 选择日期 -->
+    <div id="page1">
+        <div class="card">
+            <h2>📅 第一步：选日期</h2>
+            <input type="date" id="dateInput" style="width: 100%; padding: 12px; font-size: 18px; border: 1px solid #ddd; border-radius: 8px; text-align: center; margin-bottom: 15px; background: #fff;">
+            
+            <div style="margin-bottom: 5px; font-weight: bold; font-size: 14px;">今天要吃哪几顿？</div>
+            <div id="mealChecks">
+                <label class="checkbox-row" id="chk-breakfast-box">
+                    <input type="checkbox" id="chk-breakfast" value="breakfast" onchange="updateCheckStyle()">
+                    <span>☀️ 营养早餐</span>
+                </label>
+                <label class="checkbox-row" id="chk-lunch-box">
+                    <input type="checkbox" id="chk-lunch" value="lunch" onchange="updateCheckStyle()">
+                    <span>🕛 午餐 (周末)</span>
+                </label>
+                <label class="checkbox-row checked-bg" id="chk-dinner-box">
+                    <input type="checkbox" id="chk-dinner" value="dinner" checked onchange="updateCheckStyle()">
+                    <span>🌙 丰盛晚餐</span>
+                </label>
+            </div>
+
+            <button class="btn btn-primary" onclick="goToPlan()">开始规划</button>
+        </div>
+
+        <h3 style="margin: 20px 0 10px 5px; font-size:16px;">📜 历史记录</h3>
+        <div id="historyList"></div>
+    </div>
+
+    <!-- 页面2: 选择方案 -->
+    <div id="page2" class="hidden">
+        <button onclick="goBack()" style="background:none; border:none; color:#666; mb-10">← 返回重选</button>
+        <div id="planContainer" style="margin-top: 15px;"></div>
+        
+        <div style="height: 60px;"></div> <!-- 占位 -->
+        <div class="bottom-bar">
+            <button id="saveBtn" class="btn btn-primary" onclick="saveAll()">确认并记录菜单</button>
+        </div>
+    </div>
+
+<script>
+    // --- 数据库 (原生JS对象) ---
+    // 这里大大扩充了早餐，并保持了正餐的丰富度
+    const DB = {
+        breakfast: [
+            { name: "西红柿鸡蛋面", mat: "西红柿(2个), 鸡蛋(3个), 挂面, 葱花", rec: "1. 炒鸡蛋盛出。\n2. 炒西红柿出汁，加水煮沸。\n3. 下面条，倒回鸡蛋，撒葱花。汤鲜开胃。" },
+            { name: "牛奶燕麦 + 煮蛋", mat: "牛奶(3盒), 即食燕麦, 鸡蛋(3个), 每日坚果", rec: "1. 鸡蛋煮8分钟全熟。\n2. 牛奶加燕麦微波炉加热。\n3. 撒坚果碎。高钙补脑。" },
+            { name: "快手三明治", mat: "吐司(6片), 火腿/培根, 鸡蛋, 生菜", rec: "1. 煎蛋和火腿。\n2. 吐司夹生菜、蛋、肉。\n3. 对角切开。孩子方便拿。" },
+            { name: "小馄饨 + 烫青菜", mat: "冷冻小馄饨, 小油菜, 紫菜虾皮", rec: "1. 碗底放紫菜虾皮。\n2. 煮馄饨，出锅前烫菜。\n3. 面汤冲开调料，捞入食材。" },
+            { name: "蛋煎馒头片", mat: "馒头(2个), 鸡蛋(2个), 现成豆浆", rec: "1. 馒头切厚片。\n2. 两面沾满蛋液。\n3. 平底锅煎金黄。酥脆香甜。" },
+            { name: "鸡丝青菜粥", mat: "剩米饭/速食粥, 熟鸡胸肉(或火腿), 青菜碎", rec: "1. 米饭加水煮稠。\n2. 放入鸡丝/火腿丁和青菜碎。\n3. 加盐滴香油。暖胃好消化。" },
+            { name: "葱花手抓饼+蛋", mat: "冷冻手抓饼(3张), 鸡蛋(3个), 生菜", rec: "1. 锅不用油，放入饼胚。\n2. 打个蛋在饼上摊开。\n3. 卷入生菜和酱。5分钟搞定。" },
+            { name: "蒸玉米红薯+蛋", mat: "甜玉米, 红薯, 鸡蛋, 牛奶", rec: "1. 玉米红薯切段，和鸡蛋一起上锅蒸20分钟。\n2. 配热牛奶。优质粗粮纤维。" },
+            { name: "酸奶水果碗+吐司", mat: "浓稠酸奶, 香蕉/蓝莓, 吐司", rec: "1. 酸奶倒入碗中，切水果丁铺在上面。\n2. 吐司烤脆。适合夏天没胃口时。" },
+            { name: "速冻水饺", mat: "虾仁/玉米猪肉水饺, 醋", rec: "1. 水开下饺子，煮熟。\n2. 调个醋碟。虽然简单但营养均衡。" },
+            { name: "厚蛋烧+饭团", mat: "鸡蛋(4个), 海苔碎, 米饭", rec: "1. 鸡蛋加牛奶摊成卷切块。\n2. 米饭拌海苔碎捏成球。孩子觉得好玩爱吃。" },
+            { name: "牛肉饼汉堡", mat: "冷冻牛肉饼/肉排, 汉堡胚/圆面包, 黄瓜片", rec: "1. 煎熟肉饼。\n2. 夹入面包，放黄瓜片。自制汉堡更健康。" }
+        ],
+        main: [
+            { name: "清蒸鲈鱼", type:"鱼", mat: "鲈鱼(1条), 姜葱, 蒸鱼豉油", rec: "1. 鱼划刀腌10分钟。\n2. 水开蒸8分钟，倒腥水。\n3. 铺葱丝淋豉油，泼热油。" },
+            { name: "番茄土豆牛腩", type:"肉", mat: "牛腩(500g), 番茄, 土豆", rec: "1. 牛腩炖软。\n2. 炒番茄出汁，加牛腩土豆炖20分钟。" },
+            { name: "肉末蒸蛋", type:"肉", mat: "肉末(150g), 鸡蛋(3个)", rec: "1. 蛋液加1.5倍温水蒸10分钟。\n2. 肉末炒香勾芡，浇在蛋羹上。" },
+            { name: "可乐鸡翅", type:"肉", mat: "鸡翅(10个), 可乐, 姜", rec: "1. 鸡翅煎两面黄。\n2. 加可乐姜片焖15分钟。\n3. 收汁。" },
+            { name: "虾仁滑蛋", type:"海鲜", mat: "虾仁(250g), 鸡蛋(4个)", rec: "1. 虾仁炒变色捞出。\n2. 放入蛋液，油热快炒，嫩熟即出。" },
+            { name: "蒜苔炒肉丝", type:"肉", mat: "蒜苔, 瘦肉(200g)", rec: "1. 肉丝腌制滑熟。\n2. 蒜苔炒断生，混合肉丝。" },
+            { name: "红烧排骨", type:"肉", mat: "排骨(500g), 冰糖", rec: "1. 排骨焯水。\n2. 炒糖色，加水炖40分钟，大火收汁。" },
+            { name: "香煎带鱼", type:"鱼", mat: "带鱼段(400g), 椒盐", rec: "1. 带鱼腌制晾干。\n2. 拍薄粉，煎至两面金黄酥脆。" }
+        ],
+        side: [
+            { name: "耗油生菜", mat: "生菜, 蒜末, 耗油", rec: "1. 开水烫生菜10秒。\n2. 爆香蒜末加耗油水淋上。" },
+            { name: "清炒荷兰豆", mat: "荷兰豆, 蒜", rec: "1. 荷兰豆焯水30秒。\n2. 热油快炒加盐。脆甜口感。" },
+            { name: "西蓝花炒口蘑", mat: "西蓝花, 口蘑", rec: "1. 西蓝花焯水。\n2. 口蘑炒出水，加西蓝花翻炒。" },
+            { name: "手撕包菜", mat: "包菜, 蒜片, 干辣椒", rec: "1. 包菜手撕。\n2. 猛火爆炒，锅边淋醋。" },
+            { name: "胡萝卜炒鸡蛋", mat: "胡萝卜, 鸡蛋", rec: "1. 胡萝卜切丝多油炒软。\n2. 加鸡蛋混炒。护眼。" },
+            { name: "凉拌黄瓜", mat: "黄瓜, 蒜泥, 香油", rec: "1. 黄瓜拍碎切段。\n2. 加蒜泥盐糖醋香油拌匀。" }
+        ]
+    };
+
+    // --- 全局变量 ---
+    let currentHistory = {};
+    let currentPlan = {}; // { breakfast: {name...}, lunch: null }
+    let generatedOptions = {}; // { breakfast: [opt1, opt2, opt3] }
+
+    // --- 初始化 ---
+    window.onload = function() {
+        // 设置默认日期为今天
+        document.getElementById('dateInput').valueAsDate = new Date();
+        // 读取历史
+        const saved = localStorage.getItem('FamilyMenu_v5');
+        if(saved) currentHistory = JSON.parse(saved);
+        renderHistory();
+        updateCheckStyle();
+    };
+
+    // --- 逻辑功能 ---
+
+    // 1. 更新复选框样式
+    function updateCheckStyle() {
+        ['breakfast', 'lunch', 'dinner'].forEach(type => {
+            const chk = document.getElementById('chk-' + type);
+            const box = document.getElementById('chk-' + type + '-box');
+            if(chk.checked) box.classList.add('checked-bg');
+            else box.classList.remove('checked-bg');
+        });
+    }
+
+    // 2. 渲染历史记录
+    function renderHistory() {
+        const list = document.getElementById('historyList');
+        list.innerHTML = "";
+        
+        const dates = Object.keys(currentHistory).sort().reverse();
+        if(dates.length === 0) {
+            list.innerHTML = '<div style="text-align:center; color:#999; padding:20px;">暂无记录</div>';
+            return;
+        }
+
+        dates.forEach(date => {
+            const div = document.createElement('div');
+            div.className = 'card';
+            let content = `<div style="display:flex; justify-content:space-between; border-bottom:1px solid #eee; margin-bottom:8px; padding-bottom:5px;">
+                <strong>${formatDate(date)}</strong>
+                <button class="btn-del" onclick="delHistory('${date}')">删除</button>
+            </div>`;
+            
+            const dayMenu = currentHistory[date];
+            for(let type in dayMenu) {
+                const name = {breakfast:'早餐', lunch:'午餐', dinner:'晚餐'}[type];
+                content += `<div style="font-size:14px; margin-bottom:4px;"><span style="color:#888">${name}:</span> ${dayMenu[type]}</div>`;
+            }
+            div.innerHTML = content;
+            list.appendChild(div);
+        });
+    }
+
+    // 3. 开始规划
+    function goToPlan() {
+        const meals = [];
+        if(document.getElementById('chk-breakfast').checked) meals.push('breakfast');
+        if(document.getElementById('chk-lunch').checked) meals.push('lunch');
+        if(document.getElementById('chk-dinner').checked) meals.push('dinner');
+
+        if(meals.length === 0) { alert("请至少选择一顿饭！"); return; }
+
+        // 生成选项
+        generatedOptions = {};
+        currentPlan = {};
+        meals.forEach(type => {
+            currentPlan[type] = null; // 初始化未选
+            generateForType(type);
+        });
+
+        renderPlanPage(meals);
+        
+        document.getElementById('page1').classList.add('hidden');
+        document.getElementById('page2').classList.remove('hidden');
+        updateSaveBtn();
+    }
+
+    // 4. 生成算法
+    function generateForType(type) {
+        let opts = [];
+        if(type === 'breakfast') {
+            // 随机取3个早餐
+            const pool = [...DB.breakfast].sort(()=>0.5 - Math.random());
+            opts = pool.slice(0, 3).map(item => ({
+                name: item.name,
+                mat: item.mat,
+                rec: item.rec
+            }));
+        } else {
+            // 正餐组合
+            for(let i=0; i<3; i++) {
+                const main = DB.main[Math.floor(Math.random() * DB.main.length)];
+                // 简单排重逻辑：副菜名字不能包含主菜名字
+                let sidePool = DB.side.filter(s => !main.name.includes(s.name.substring(0,1)));
+                const side = sidePool[Math.floor(Math.random() * sidePool.length)];
+                
+                opts.push({
+                    name: main.name + " + " + side.name,
+                    mat: main.mat + " ； " + side.mat,
+                    rec: `【${main.name}】\n${main.rec}\n\n【${side.name}】\n${side.rec}`
+                });
+            }
+        }
+        generatedOptions[type] = opts;
+    }
+
+    // 5. 渲染规划页
+    function renderPlanPage(meals) {
+        const container = document.getElementById('planContainer');
+        container.innerHTML = "";
+
+        meals.forEach(type => {
+            const typeName = {breakfast:'早餐', lunch:'午餐', dinner:'晚餐'}[type];
+            const icon = {breakfast:'🍳', lunch:'🍱', dinner:'🥘'}[type];
+
+            const section = document.createElement('div');
+            section.style.marginBottom = "30px";
+            
+            // 标题
+            section.innerHTML = `<h2>${icon} ${typeName} <span id="status-${type}" class="sub-text">请选择方案</span></h2>`;
+            
+            // 选项容器
+            const optsDiv = document.createElement('div');
+            optsDiv.id = `opts-container-${type}`;
+            
+            // 渲染3个选项
+            generatedOptions[type].forEach((opt, idx) => {
+                const card = document.createElement('div');
+                card.className = 'option-card';
+                card.id = `card-${type}-${idx}`;
+                card.innerHTML = `
+                    <div class="option-header">
+                        <span>${opt.name}</span>
+                        <span class="tag">方案${idx+1}</span>
+                    </div>
+                    <div style="font-size:12px; color:#888; margin:5px 0;">${opt.mat.substring(0,20)}...</div>
+                    
+                    <button class="btn-text" onclick="toggleDetail('${type}', ${idx})">查看做法 & 食材 ▼</button>
+                    
+                    <div id="detail-${type}-${idx}" class="detail-box hidden">
+                        <span class="detail-title">🛒 需买食材(3人份):</span>
+                        ${opt.mat}
+                        <hr style="border:0; border-top:1px dashed #e3c983; margin:8px 0;">
+                        <span class="detail-title">🔥 做法步骤:</span>
+                        <div style="white-space:pre-wrap;">${opt.rec}</div>
+                    </div>
+
+                    <button class="btn btn-outline" style="margin-top:10px; width:100%" onclick="selectOption('${type}', ${idx})">就吃这个</button>
+                `;
+                optsDiv.appendChild(card);
+            });
+
+            // 换一批按钮
+            const refreshBtn = document.createElement('button');
+            refreshBtn.className = 'btn-text';
+            refreshBtn.innerText = "不喜欢？换一批 ↻";
+            refreshBtn.style.width = "100%";
+            refreshBtn.onclick = function() {
+                generateForType(type);
+                currentPlan[type] = null; // 重置选择
+                renderPlanPage(meals); // 重新渲染（稍微有点粗暴但有效）
+            };
+            optsDiv.appendChild(refreshBtn);
+
+            // 已选结果展示区 (默认隐藏)
+            const resultDiv = document.createElement('div');
+            resultDiv.id = `result-${type}`;
+            resultDiv.className = 'selected-box hidden';
+
+            section.appendChild(optsDiv);
+            section.appendChild(resultDiv);
+            container.appendChild(section);
+        });
+    }
+
+    // 交互：展开详情
+    window.toggleDetail = function(type, idx) {
+        const el = document.getElementById(`detail-${type}-${idx}`);
+        if(el.classList.contains('hidden')) el.classList.remove('hidden');
+        else el.classList.add('hidden');
+    };
+
+    // 交互：选择方案
+    window.selectOption = function(type, idx) {
+        const opt = generatedOptions[type][idx];
+        currentPlan[type] = opt.name;
+
+        // 隐藏选项列表，显示结果
+        document.getElementById(`opts-container-${type}`).classList.add('hidden');
+        const resDiv = document.getElementById(`result-${type}`);
+        resDiv.classList.remove('hidden');
+        resDiv.innerHTML = `
+            <span class="check-mark">✅ 已确认</span>
+            <strong>${opt.name}</strong>
+            <div style="font-size:13px; color:#666; margin-top:5px;">${opt.mat}</div>
+            <button class="btn-text" onclick="reSelect('${type}')">重新选择</button>
+        `;
+        
+        document.getElementById(`status-${type}`).innerText = "✅ 已确认";
+        document.getElementById(`status-${type}`).style.color = "#34c759";
+        updateSaveBtn();
+    };
+
+    // 交互：重新选择
+    window.reSelect = function(type) {
+        currentPlan[type] = null;
+        document.getElementById(`opts-container-${type}`).classList.remove('hidden');
+        document.getElementById(`result-${type}`).classList.add('hidden');
+        document.getElementById(`status-${type}`).innerText = "请选择方案";
+        document.getElementById(`status-${type}`).style.color = "#999";
+        updateSaveBtn();
+    };
+
+    // 检查是否全部选完
+    function updateSaveBtn() {
+        const btn = document.getElementById('saveBtn');
+        const types = Object.keys(currentPlan);
+        const allSelected = types.every(t => currentPlan[t] !== null);
+        
+        if(allSelected) {
+            btn.style.background = "#007aff";
+            btn.innerText = "确认并记录菜单 📝";
+            btn.disabled = false;
+        } else {
+            btn.style.background = "#ccc";
+            btn.innerText = "请先选好所有餐点";
+            btn.disabled = true;
+        }
+    }
+
+    // 6. 保存并返回
+    function saveAll() {
+        const date = document.getElementById('dateInput').value;
+        currentHistory[date] = currentPlan;
+        localStorage.setItem('FamilyMenu_v5', JSON.stringify(currentHistory));
+        alert("保存成功！");
+        goBack();
+    }
+
+    function goBack() {
+        document.getElementById('page2').classList.add('hidden');
+        document.getElementById('page1').classList.remove('hidden');
+        renderHistory();
+    }
+
+    // 辅助功能
+    window.delHistory = function(date) {
+        if(confirm("确定删除这条记录？")) {
+            delete currentHistory[date];
+            localStorage.setItem('FamilyMenu_v5', JSON.stringify(currentHistory));
+            renderHistory();
+        }
+    };
+
+    function formatDate(str) {
+        const d = new Date(str);
+        const w = ['周日','周一','周二','周三','周四','周五','周六'][d.getDay()];
+        return `${str.split('-')[1]}月${str.split('-')[2]}日 (${w})`;
+    }
+
+    // 同步功能
+    window.toggleSync = function() {
+        const el = document.getElementById('syncBox');
+        if(el.classList.contains('hidden')) el.classList.remove('hidden');
+        else el.classList.add('hidden');
+    };
+
+    window.exportData = function() {
+        const str = JSON.stringify(currentHistory);
+        document.getElementById('syncInput').value = str;
+        document.getElementById('syncInput').select();
+        document.execCommand("copy"); // 兼容旧手机
+        alert("已复制数据代码！请发给另一台手机。");
+    };
+
+    window.importData = function() {
+        try {
+            const val = document.getElementById('syncInput').value;
+            if(!val) return;
+            if(confirm("导入会覆盖当前记录，确定吗？")) {
+                currentHistory = JSON.parse(val);
+                localStorage.setItem('FamilyMenu_v5', JSON.stringify(currentHistory));
+                renderHistory();
+                toggleSync();
+                alert("导入成功！");
+            }
+        } catch(e) {
+            alert("数据格式错误，请复制完整的代码。");
+        }
+    };
+</script>
+</body>
+</html>
